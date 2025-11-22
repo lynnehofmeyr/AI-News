@@ -1,0 +1,7 @@
+python-dotenv
+requests
+openai
+praw
+tweepy
+streamlit
+google-api-python-client

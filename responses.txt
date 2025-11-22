@@ -1,0 +1,361 @@
+# OpenAI Responses API - Comprehensive Guide (July 2025)
+
+## Overview
+
+The OpenAI Responses API is a new stateful API introduced by OpenAI in March 2025 that combines the best capabilities from the Chat Completions and Assistants APIs in one unified experience. It's designed to be simpler, more flexible, and more powerful than previous APIs for building advanced AI applications.
+
+## Key Features
+
+### 1. Stateful Conversations
+- **Server-side state management**: The API handles conversation context automatically
+- **Previous response linking**: Use `previous_response_id` to continue conversations without resending full history
+- **Conversation forking**: Branch conversations from any previous response
+- **30-day retention**: Response objects are stored for 30 days by default
+
+### 2. Built-in Tools
+The Responses API includes several hosted tools that can be used directly:
+
+#### Web Search Tool (`web_search` or `web_search_preview`)
+- Real-time internet search capabilities
+- Same technology as ChatGPT search
+- Automatic citation and source attribution
+- Location-based search support
+- Pricing: $25-50 per thousand queries depending on model and context size
+
+#### File Search Tool (`file_search`)
+- Vector-based document search and retrieval
+- Support for multiple file types
+- Reranking and attribute filtering
+- Query rewriting capabilities
+- Pricing: $2.50 per thousand queries + $0.10/GB/day storage
+
+#### Computer Use Tool (`computer_use_preview`)
+- Control computers or virtual machines
+- Screenshot-based interaction
+- Action responses (click, scroll, type)
+- Available for tiers 3-5 as research preview
+
+#### Image Generation Tool (`image_generation`)
+- Generate and edit images within conversations
+- Streaming support for partial image previews
+- Multi-turn image editing capabilities
+- Requires `gpt-image-1` model
+
+#### Code Interpreter Tool
+- Execute code within the API
+- Support for data analysis and visualization
+- File processing capabilities
+
+#### Function Calling
+- Custom function definitions
+- Parameter validation with JSON schemas
+- Parallel tool calls support (model-dependent)
+
+### 3. Model Context Protocol (MCP) Support
+- Connect to remote MCP servers
+- Access external tools and data sources
+- Approval system for data sharing
+- Authentication support for secure connections
+
+## API Structure
+
+### Basic Request Format
+```python
+from openai import OpenAI
+
+client = OpenAI()
+
+response = client.responses.create(
+    model="gpt-4o",
+    input="Your prompt here",
+    tools=[...],  # Optional tools
+    previous_response_id="resp_id",  # For continuing conversations
+    store=True,  # Default: store conversation state
+    stream=False  # Default: synchronous response
+)
+```
+
+### Input Types
+- **Text**: Simple string or structured messages
+- **Images**: URLs, base64-encoded data, or file IDs
+- **Files**: PDF support with text and image extraction
+- **Multimodal**: Combined text, image, and file inputs
+
+### Response Structure
+```json
+{
+  "id": "resp_...",
+  "created_at": 1234567890,
+  "model": "gpt-4o",
+  "status": "completed",
+  "output": [...],
+  "output_text": "Combined text output",
+  "usage": {...},
+  "previous_response_id": null
+}
+```
+
+## Supported Models (as of July 2025)
+
+### Standard Models
+- `gpt-4o` (versions: 2024-11-20, 2024-08-06, 2024-05-13)
+- `gpt-4o-mini` (version: 2024-07-18)
+- `gpt-4.1` (version: 2025-04-14)
+- `gpt-4.1-nano` (version: 2025-04-14)
+- `gpt-4.1-mini` (version: 2025-04-14)
+
+### Reasoning Models
+- `o1` (version: 2024-12-17)
+- `o3` (version: 2025-04-16)
+- `o3-mini` (version: 2025-01-31)
+- `o4-mini` (version: 2025-04-16)
+
+### Specialized Models
+- `computer-use-preview`
+- `gpt-image-1` (version: 2025-04-15)
+
+## Advanced Features
+
+### 1. Streaming
+- Real-time response streaming
+- Background task streaming
+- Resumable streaming with sequence numbers
+
+### 2. Background Tasks
+- Asynchronous processing for long-running tasks
+- Status polling (`queued`, `in_progress`, `completed`)
+- Cancellation support
+- Ideal for reasoning models (o3, o1-pro)
+
+### 3. Reasoning Support
+- Configurable reasoning effort levels
+- Reasoning summaries (when available)
+- Encrypted reasoning content for stateless mode
+
+### 4. Structured Output
+- JSON schema validation
+- Pydantic model support
+- Strict mode for reliable formatting
+
+## Pricing Considerations
+
+### Token Usage
+- All previous conversation tokens are billed on each request when using `previous_response_id`
+- Truncation strategy available (`auto` or `disabled`)
+- Context window caching may be disrupted with auto-truncation
+
+### Tool Costs
+- Web search: $25-50 per 1000 queries
+- File search: $2.50 per 1000 queries + storage fees
+- Computer use: Input/output pricing varies
+- MCP tools: Only pay for token usage during tool calls
+
+## Implementation Examples
+
+### Basic Conversation
+```python
+# First message
+response = client.responses.create(
+    model="gpt-4o",
+    input="Tell me about quantum computing"
+)
+
+# Continue conversation
+response2 = client.responses.create(
+    model="gpt-4o",
+    input="Can you explain that more simply?",
+    previous_response_id=response.id
+)
+```
+
+### Web Search Integration
+```python
+response = client.responses.create(
+    model="gpt-4o",
+    input="What are the latest AI developments?",
+    tools=[{
+        "type": "web_search_preview",
+        "user_location": {
+            "type": "approximate",
+            "country": "US",
+            "city": "New York"
+        }
+    }]
+)
+```
+
+### File Search with Vector Store
+```python
+# Create vector store and add files
+vector_store = client.vector_stores.create(name="knowledge_base")
+file = client.files.create(file=open("document.pdf", "rb"), purpose="assistants")
+client.vector_stores.files.create(vector_store_id=vector_store.id, file_id=file.id)
+
+# Use file search
+response = client.responses.create(
+    model="gpt-4o",
+    input="What does the document say about X?",
+    tools=[{
+        "type": "file_search",
+        "vector_store_ids": [vector_store.id]
+    }]
+)
+```
+
+### Function Calling
+```python
+tools = [{
+    "type": "function",
+    "name": "get_weather",
+    "description": "Get weather for a location",
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "location": {"type": "string"}
+        },
+        "required": ["location"]
+    }
+}]
+
+response = client.responses.create(
+    model="gpt-4o",
+    input="What's the weather in Paris?",
+    tools=tools
+)
+
+# Handle function call response
+if response.output[0].type == "function_call":
+    # Execute function and provide result
+    result = get_weather_api(response.output[0].arguments["location"])
+    
+    follow_up = client.responses.create(
+        model="gpt-4o",
+        previous_response_id=response.id,
+        input=[{
+            "type": "function_call_output",
+            "call_id": response.output[0].call_id,
+            "output": result
+        }]
+    )
+```
+
+### Image Generation
+```python
+response = client.responses.create(
+    model="gpt-4o",  # Can call gpt-image-1 internally
+    input="Generate an image of a sunset over mountains",
+    tools=[{"type": "image_generation"}]
+)
+
+# Save generated image
+for output in response.output:
+    if output.type == "image_generation_call":
+        image_data = base64.b64decode(output.result)
+        with open("generated_image.png", "wb") as f:
+            f.write(image_data)
+```
+
+### MCP Server Integration
+```python
+response = client.responses.create(
+    model="gpt-4.1",
+    input="What's in this GitHub repository?",
+    tools=[{
+        "type": "mcp",
+        "server_label": "github",
+        "server_url": "https://mcp-server.example.com",
+        "require_approval": "never",
+        "headers": {
+            "Authorization": "Bearer YOUR_TOKEN"
+        }
+    }]
+)
+```
+
+## Best Practices
+
+### 1. State Management
+- Use `store=false` for stateless applications to avoid unnecessary storage costs
+- Be mindful of token costs when chaining long conversations
+- Consider conversation length limits to manage costs
+
+### 2. Tool Usage
+- Provide clear instructions for when tools should be used
+- Use specific tool descriptions to guide model behavior
+- Monitor tool usage costs, especially for web search and file search
+
+### 3. Error Handling
+- Handle function call responses properly
+- Implement retry logic for background tasks
+- Validate structured outputs when using strict mode
+
+### 4. Performance
+- Use streaming for better user experience
+- Consider background mode for long-running tasks
+- Optimize file uploads and vector store management
+
+## Limitations and Known Issues
+
+### Current Limitations
+- Web search tool not available in Azure OpenAI (as of July 2025)
+- Image generation streaming has some conflicts with reasoning summaries
+- PDF file upload purpose `user_data` not supported (use `assistants` as workaround)
+- Background mode has higher time-to-first-token latency
+
+### Model-Specific Issues
+- O3 model often omits reasoning summaries despite requesting them
+- Some models don't support parallel tool calls
+- Computer use model availability limited to higher tiers
+
+## Migration from Other APIs
+
+### From Chat Completions API
+- Replace `messages` with `input`
+- Add state management with `previous_response_id`
+- Utilize built-in tools instead of external integrations
+
+### From Assistants API
+- Convert assistants to instructions/prompts
+- Move from threads to response chaining
+- Adapt tool usage patterns
+- Note: Assistants API will be deprecated in H1 2026
+
+## Future Developments
+
+### Planned Features
+- Enhanced image generation capabilities
+- Improved reasoning summary reliability
+- Better computer use integration
+- Additional MCP server support
+
+### OpenAI Agents SDK
+- Higher-level orchestration framework
+- Built-in observability tools
+- Multi-agent workflow support
+- Open source alternative to Swarm
+
+## Regional Availability
+
+The Responses API is available in the following Azure regions:
+- australiaeast, eastus, eastus2, francecentral
+- japaneast, norwayeast, polandcentral, southindia
+- swedencentral, switzerlandnorth, uaenorth
+- uksouth, westus, westus3
+
+## Conclusion
+
+The OpenAI Responses API represents a significant evolution in AI application development, providing a unified, stateful interface with powerful built-in tools. It simplifies complex workflows that previously required multiple API calls and external integrations, while offering enhanced capabilities like real-time web search, file processing, and computer interaction.
+
+Key advantages:
+- ✅ Simplified state management
+- ✅ Built-in powerful tools
+- ✅ Multimodal support
+- ✅ Flexible conversation handling
+- ✅ Future-ready architecture
+
+For developers building modern AI applications, the Responses API offers a more efficient and capable foundation than previous OpenAI APIs, with the added benefit of being designed for the evolving needs of agentic AI systems.
+
+---
+
+*Last updated: July 2025*
+*Source: Official OpenAI documentation, developer community discussions, and Azure OpenAI documentation* 
