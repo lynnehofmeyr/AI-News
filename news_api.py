@@ -13,9 +13,31 @@ def get_ai_news():
     """
     Fetches the latest AI news from the NewsAPI.org service.
     """
-    if not NEWS_API_KEY:
-        print("Error: NEWS_API_KEY not found. Please set it in your .env file.")
-        return []
+    if not NEWS_API_KEY or NEWS_API_KEY == "YOUR_NEWS_API_KEY":
+        print("Warning: NEWS_API_KEY not found or invalid. Returning mock data.")
+        return [
+            {
+                "title": "The Future of AI: Generative Models Take Center Stage",
+                "description": "Generative AI models are transforming industries from creative arts to software development, offering new tools for innovation.",
+                "content": "Generative AI models are transforming industries...",
+                "url": "https://example.com/ai-future",
+                "publishedAt": "2023-10-27T10:00:00Z"
+            },
+            {
+                "title": "Ethical Considerations in Machine Learning Development",
+                "description": "As AI systems become more autonomous, researchers emphasize the importance of ethical guidelines and bias mitigation.",
+                "content": "As AI systems become more autonomous...",
+                "url": "https://example.com/ai-ethics",
+                "publishedAt": "2023-10-26T14:30:00Z"
+            },
+            {
+                "title": "New Breakthrough in Natural Language Processing",
+                "description": "A new transformer-based model achieves state-of-the-art results on multiple language understanding benchmarks.",
+                "content": "A new transformer-based model...",
+                "url": "https://example.com/nlp-breakthrough",
+                "publishedAt": "2023-10-25T09:15:00Z"
+            }
+        ]
 
     params = {
         "q": '"Artificial Intelligence" OR "AI"',

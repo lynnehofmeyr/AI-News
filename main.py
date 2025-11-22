@@ -15,13 +15,13 @@ def main():
     time.sleep(2) # Pause for 2 seconds
 
     # Fetch posts from Reddit
-    # reddit_posts = get_ai_subreddits_posts()
-    # print(f"Fetched {len(reddit_posts)} posts from Reddit.")
-    # time.sleep(2) # Pause for 2 seconds
+    reddit_posts = get_ai_subreddits_posts()
+    print(f"Fetched {len(reddit_posts)} posts from Reddit.")
+    time.sleep(2) # Pause for 2 seconds
 
     # Fetch tweets from X
-    # tweets = get_ai_tweets()
-    # print(f"Fetched {len(tweets)} tweets from X.")
+    tweets = get_ai_tweets()
+    print(f"Fetched {len(tweets)} tweets from X.")
 
     # Fetch YouTube videos
     youtube_videos = get_ai_youtube_videos()

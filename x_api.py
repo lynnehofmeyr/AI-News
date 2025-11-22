@@ -16,8 +16,24 @@ def get_ai_tweets(query='("Artificial Intelligence" OR AI) -is:retweet lang:en',
     Fetches recent tweets based on a query.
     """
     if not X_BEARER_TOKEN:
-        print("Error: X_BEARER_TOKEN not found. Please set it in your .env file.")
-        return []
+        print("Warning: X_BEARER_TOKEN not found. Returning mock data.")
+        return [
+            {
+                "text": "Just tried the new GPT-5 model and it's mind-blowing! #AI #Tech",
+                "author_id": "123456789",
+                "created_at": "2023-10-27T12:00:00Z"
+            },
+            {
+                "text": "The rapid advancement of AI agents is going to change how we work forever. #FutureOfWork",
+                "author_id": "987654321",
+                "created_at": "2023-10-27T11:30:00Z"
+            },
+            {
+                "text": "Anyone else experimenting with local LLMs? The performance on consumer hardware is getting impressive. #LocalAI",
+                "author_id": "112233445",
+                "created_at": "2023-10-27T10:45:00Z"
+            }
+        ]
 
     all_tweets = []
     print(f"Searching X for: '{query}' (max {max_results} results)")
