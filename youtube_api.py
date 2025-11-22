@@ -10,8 +10,8 @@ YOUTUBE_API_KEY = os.getenv("YOUTUBE_API_KEY")
 
 # Initialize the YouTube API client
 def get_youtube_client():
-    if not YOUTUBE_API_KEY:
-        print("Error: YOUTUBE_API_KEY not found. Please set it in your .env file.")
+    if not YOUTUBE_API_KEY or YOUTUBE_API_KEY == "YOUR_YOUTUBE_API_KEY":
+        print("Error: YOUTUBE_API_KEY not found or invalid. Please set it in your .env file.")
         return None
     try:
         return build("youtube", "v3", developerKey=YOUTUBE_API_KEY)
@@ -27,8 +27,21 @@ def get_ai_youtube_videos(query="Artificial Intelligence", max_results=5):
     Fetches YouTube videos related to AI.
     """
     if youtube_client is None:
-        print("YouTube client not initialized. Check API key.")
-        return []
+        print("Warning: YouTube client not initialized. Returning mock data.")
+        return [
+            {
+                "title": "Understanding Large Language Models",
+                "url": "https://www.youtube.com/watch?v=example1"
+            },
+            {
+                "title": "AI News: The latest developments in Robotics",
+                "url": "https://www.youtube.com/watch?v=example2"
+            },
+            {
+                "title": "Coding with AI Assistant: A Practical Guide",
+                "url": "https://www.youtube.com/watch?v=example3"
+            }
+        ]
 
     all_videos = []
     print(f"Searching YouTube for: '{query}' (max {max_results} results)")
@@ -48,8 +61,21 @@ def get_ai_youtube_videos(query="Artificial Intelligence", max_results=5):
             })
     except Exception as e:
         print(f"Error fetching YouTube videos: {e}")
-    
-    return all_videos
+        print("Returning mock data due to error.")
+        return [
+            {
+                "title": "Understanding Large Language Models",
+                "url": "https://www.youtube.com/watch?v=example1"
+            },
+            {
+                "title": "AI News: The latest developments in Robotics",
+                "url": "https://www.youtube.com/watch?v=example2"
+            },
+            {
+                "title": "Coding with AI Assistant: A Practical Guide",
+                "url": "https://www.youtube.com/watch?v=example3"
+            }
+        ]
 
 # This block allows us to test the function directly
 if __name__ == "__main__":
