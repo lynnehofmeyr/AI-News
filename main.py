@@ -1,95 +1,124 @@
 from news_api import get_ai_news
-from reddit_api import get_ai_subreddits_posts
-from x_api import get_ai_tweets
-from formatter import format_digest # New import
+from rss_feed import get_rss_ai_news
+from formatter import format_digest
+from openai_analyzer import summarize_text, identify_trends, classify_article
 import time
-from datetime import datetime # New import for filename
-from youtube_api import get_ai_youtube_videos # New import
+from datetime import datetime
+from youtube_api import get_ai_youtube_videos
+
+
+MAX_ARTICLES = 10
+
 
 def main():
-    print("Starting AI News Feed data collection...\n") # Added newline for consistency
+    print("Starting AI News Feed data collection...\n")
+
+    # --- Phase 1: Data Collection ---
 
     # Fetch news from NewsAPI
     news_articles = get_ai_news()
     print(f"Fetched {len(news_articles)} articles from NewsAPI.")
-    time.sleep(2) # Pause for 2 seconds
+    time.sleep(1)
 
-    # Fetch posts from Reddit
-    # reddit_posts = get_ai_subreddits_posts()
-    # print(f"Fetched {len(reddit_posts)} posts from Reddit.")
-    # time.sleep(2) # Pause for 2 seconds
+    # Fetch news from RSS feeds
+    rss_articles = get_rss_ai_news()
+    print(f"Fetched {len(rss_articles)} articles from RSS feeds.")
+    time.sleep(1)
 
-    # Fetch tweets from X
-    # tweets = get_ai_tweets()
-    # print(f"Fetched {len(tweets)} tweets from X.")
+    # Merge and deduplicate articles by title
+    seen_titles = set()
+    all_articles = []
+    for article in news_articles + rss_articles:
+        title = article.get("title", "")
+        if title and title not in seen_titles:
+            seen_titles.add(title)
+            all_articles.append(article)
+
+    print(f"Total unique articles: {len(all_articles)}")
 
     # Fetch YouTube videos
     youtube_videos = get_ai_youtube_videos()
     print(f"Fetched {len(youtube_videos)} YouTube videos.")
-    time.sleep(2) # Pause for 2 seconds
+    time.sleep(1)
 
-    print("Data collection complete.\n") # Added newline for consistency
+    print("Data collection complete.\n")
 
     # --- Phase 2: AI-Powered Analysis ---
-    print("--- Starting AI Analysis ---\n") # Added newline for consistency
+    print("--- Starting AI Analysis ---\n")
 
-    summarized_articles_data = [] # To store summarized articles for formatting
-    all_article_titles = [] # To store all titles for trend identification
+    summarized_articles_data = []
+    all_article_titles = []
 
-    # Summarize News Articles
-    if news_articles:
-        print("Processing News Articles:\n") # Added newline for consistency
-        categories = ["General AI News", "Technology AI News", "Blogs AI News"]
-        for i, article in enumerate(news_articles[:3]): # Process top 3 articles
-            print(f"  Processing: {article['title']}")
-            summary = (article['description'] or article['content'] or article['title'])[:200] + "..." # Use description as summary
-            category = categories[i] # Assign a different category to each article
-            
+    if all_articles:
+        print(f"Processing top {min(MAX_ARTICLES, len(all_articles))} articles:\n")
+
+        for i, article in enumerate(all_articles[:MAX_ARTICLES]):
+            title = article.get("title", "Untitled")
+            print(f"  [{i+1}] Processing: {title}")
+
+            # Get raw text for summarization
+            raw_text = article.get("description") or article.get("content") or title
+
+            # AI-powered summarization
+            summary = summarize_text(raw_text)
+
+            # AI-powered classification
+            category = classify_article(f"{title}. {raw_text[:300]}")
+
+            # Get source info
+            source = article.get("source", {})
+            source_name = source.get("name", "") if isinstance(source, dict) else str(source)
+
             summarized_articles_data.append({
-                "title": article['title'],
+                "title": title,
                 "summary": summary,
-                "url": article['url'],
-                "category": category, # Add category to data
+                "url": article.get("url", "#"),
+                "category": category,
+                "source": source_name,
+                "published_at": article.get("publishedAt", ""),
             })
-            all_article_titles.append(article['title'])
+            all_article_titles.append(title)
 
-        # Select a featured article (for now, just the first one)
-        featured_article = summarized_articles_data[0] if summarized_articles_data else None
+        # Select featured article (first one with the longest summary)
+        featured_article = max(
+            summarized_articles_data,
+            key=lambda a: len(a["summary"]),
+            default=None,
+        )
 
-        # Identify Trends from News Articles
-        trends = "Trend analysis disabled for demo."
+        # AI-powered trend identification
+        print("\n  Identifying trends...")
+        trends = identify_trends(all_article_titles)
     else:
-        print("No news articles to analyze.")
-        trends = "No trends identified." # Default if no articles
-    
-    print("\n--- AI Analysis Complete ---\n") # Added newline for consistency
+        print("No articles to analyze.")
+        trends = "No trends identified."
+        featured_article = None
 
-    # Return the collected and analyzed data
+    print("\n--- AI Analysis Complete ---\n")
+
     result_data = {
         "summarized_articles": summarized_articles_data,
         "trends": trends,
-        "youtube_videos": youtube_videos, # New: Include YouTube videos
-        "featured_article": featured_article # New: Include featured article
+        "youtube_videos": youtube_videos,
+        "featured_article": featured_article,
     }
-    print(f"DEBUG: main.main() returning type: {type(result_data)}\n") # Debug print
     return result_data
 
 
 if __name__ == "__main__":
-    # When main.py is run directly, it will still save to file for testing
-    # In app.py, it will call main() and get the returned data
     data = main()
-    
-    # --- Phase 4: Output and Presentation (for direct run) ---\n") # Added newline for consistency
-    print("--- Generating Daily Digest (for direct run) ---\n") # Added newline for consistency
-    
-    # Format the digest content
-    digest_content = format_digest(data["summarized_articles"], [item['summary'] for item in data["summarized_articles"]], data["trends"], data["youtube_videos"])
 
-    # Save to file
+    print("--- Generating Daily Digest ---\n")
+
+    digest_content = format_digest(
+        data["summarized_articles"],
+        [item["summary"] for item in data["summarized_articles"]],
+        data["trends"],
+        data["youtube_videos"],
+    )
+
     filename = f"daily_digest_{datetime.now().strftime('%Y-%m-%d')}.md"
     with open(filename, "w", encoding="utf-8") as f:
         f.write(digest_content)
-    print(f"Daily digest saved to {filename}\n") # Added newline for consistency
-
-    print("--- All tasks complete (for direct run) ---\n") # Added newline for consistency
+    print(f"Daily digest saved to {filename}\n")
+    print("--- All tasks complete ---\n")
