@@ -156,15 +156,14 @@ if __name__ == "__main__":
     print(f"'{sample_article_text_personality}' -> {classify_article(sample_article_text_personality)}")
     print(f"'{sample_article_text_general}' -> {classify_article(sample_article_text_general)}")
 
-    # Test user type classification
-    print("\n--- Sample User Type Classification ---")
-    sample_article_text_business = "New AI platform boosts quarterly earnings for enterprises."
-    sample_article_text_creative = "AI tool generates stunning visuals for marketing campaigns."
-    sample_article_text_student = "Beginner's guide to machine learning algorithms."
-    sample_article_text_developer = "Advanced Python library for neural network optimization."
-
-    print(f"'{sample_article_text_business}' -> {classify_user_type(sample_article_text_business)}")
-    print(f"'{sample_article_text_creative}' -> {classify_user_type(sample_article_text_creative)}")
-    print(f"'{sample_article_text_student}' -> {classify_user_type(sample_article_text_student)}")
-    print(f"'{sample_article_text_developer}' -> {classify_user_type(sample_article_text_developer)}")
+    # Test classification with additional samples
+    print("\n--- Additional Classification Tests ---")
+    extra_samples = [
+        "New AI platform boosts quarterly earnings for enterprises.",
+        "AI tool generates stunning visuals for marketing campaigns.",
+        "Beginner's guide to machine learning algorithms.",
+        "Advanced Python library for neural network optimization.",
+    ]
+    for sample in extra_samples:
+        print(f"'{sample}' -> {classify_article(sample)}")
 
